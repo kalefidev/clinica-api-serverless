@@ -11,6 +11,7 @@ test('cada rota do template tem o caminho certo', () => {
     'GET /health',
     'GET /pacientes',
     'POST /agendamentos',
+    'POST /documentos',
     'POST /pacientes',
   ]);
 });

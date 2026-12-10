@@ -51,6 +51,12 @@ module.exports = {
     email: z.email().optional(),
     dataNascimento: z.iso.date().refine((d) => d <= hojeLocal(), 'Não pode ser futura').optional(),
   }),
+  documentoCriar: z.object({
+    pacienteId: id,
+    nomeArquivo: texto,
+    contentType: texto,
+    conteudoBase64: z.base64().min(1),
+  }),
   agendamentoListar: z.object({ profissional: id, data: z.iso.date().optional() }),
   agendamentoCriar: z.object({
     pacienteId: id,

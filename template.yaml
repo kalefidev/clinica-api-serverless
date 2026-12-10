@@ -22,6 +22,8 @@ Globals:
         TABELA_PACIENTES: !Ref PacientesTable
         TABELA_PROFISSIONAIS: !Ref ProfissionaisTable
         TABELA_AGENDAMENTOS: !Ref AgendamentosTable
+        TABELA_DOCUMENTOS: !Ref DocumentosTable
+        BUCKET_DOCUMENTOS: !Ref DocumentosBucket
 
 Resources:
   ClinicaHttpApi:
@@ -87,6 +89,30 @@ Resources:
           KeyType: HASH
         - AttributeName: inicio
           KeyType: RANGE
+
+  DocumentosTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+
+  DocumentosBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
 
   CriarPacienteFunction:
     Type: AWS::Serverless::Function
@@ -184,6 +210,33 @@ Resources:
         External:
           - '@aws-sdk/*'
 
+  UploadDocumentoFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: uploadDocumento.handler
+      Policies:
+        - S3WritePolicy:
+            BucketName: !Ref DocumentosBucket
+        - DynamoDBCrudPolicy:
+            TableName: !Ref DocumentosTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref PacientesTable
+      Events:
+        UploadDocumento:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ClinicaHttpApi
+            Method: POST
+            Path: /documentos
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Target: es2022
+        EntryPoints:
+          - src/handlers/uploadDocumento.js
+        External:
+          - '@aws-sdk/*'
+
 Outputs:
   ApiUrl:
     Description: URL base da API
@@ -194,3 +247,7 @@ Outputs:
     Value: !Ref ProfissionaisTable
   TabelaAgendamentos:
     Value: !Ref AgendamentosTable
+  TabelaDocumentos:
+    Value: !Ref DocumentosTable
+  BucketDocumentos:
+    Value: !Ref DocumentosBucket
