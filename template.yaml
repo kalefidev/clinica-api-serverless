@@ -134,6 +134,33 @@ Resources:
         External:
           - '@aws-sdk/*'
 
+  CriarAgendamentoFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: criarAgendamento.handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref PacientesTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref ProfissionaisTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AgendamentosTable
+      Events:
+        CriarAgendamento:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ClinicaHttpApi
+            Method: POST
+            Path: C:/Program Files/Git/agendamentos
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Target: es2022
+        EntryPoints:
+          - src/handlers/criarAgendamento.js
+        External:
+          - '@aws-sdk/*'
+
 Outputs:
   ApiUrl:
     Description: URL base da API
