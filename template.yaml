@@ -151,7 +151,7 @@ Resources:
           Properties:
             ApiId: !Ref ClinicaHttpApi
             Method: POST
-            Path: C:/Program Files/Git/agendamentos
+            Path: /agendamentos
     Metadata:
       BuildMethod: esbuild
       BuildProperties:
@@ -174,7 +174,7 @@ Resources:
           Properties:
             ApiId: !Ref ClinicaHttpApi
             Method: GET
-            Path: C:/Program Files/Git/agendamentos
+            Path: /agendamentos
     Metadata:
       BuildMethod: esbuild
       BuildProperties:
