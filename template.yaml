@@ -19,6 +19,9 @@ Globals:
     Environment:
       Variables:
         API_KEY: !Ref ApiKey
+        TABELA_PACIENTES: !Ref PacientesTable
+        TABELA_PROFISSIONAIS: !Ref ProfissionaisTable
+        TABELA_AGENDAMENTOS: !Ref AgendamentosTable
 
 Resources:
   ClinicaHttpApi:
@@ -48,7 +51,146 @@ Resources:
         External:
           - '@aws-sdk/*'
 
+  PacientesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+
+  ProfissionaisTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+
+  AgendamentosTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: profissionalId
+          AttributeType: S
+        - AttributeName: inicio
+          AttributeType: S
+      KeySchema:
+        - AttributeName: profissionalId
+          KeyType: HASH
+        - AttributeName: inicio
+          KeyType: RANGE
+
+  CriarPacienteFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: criarPaciente.handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref PacientesTable
+      Events:
+        CriarPaciente:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ClinicaHttpApi
+            Method: POST
+            Path: /pacientes
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Target: es2022
+        EntryPoints:
+          - src/handlers/criarPaciente.js
+        External:
+          - '@aws-sdk/*'
+
+  ListarPacientesFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: listarPacientes.handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref PacientesTable
+      Events:
+        ListarPacientes:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ClinicaHttpApi
+            Method: GET
+            Path: /pacientes
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Target: es2022
+        EntryPoints:
+          - src/handlers/listarPacientes.js
+        External:
+          - '@aws-sdk/*'
+
+  CriarAgendamentoFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: criarAgendamento.handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref PacientesTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref ProfissionaisTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AgendamentosTable
+      Events:
+        CriarAgendamento:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ClinicaHttpApi
+            Method: POST
+            Path: /agendamentos
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Target: es2022
+        EntryPoints:
+          - src/handlers/criarAgendamento.js
+        External:
+          - '@aws-sdk/*'
+
+  ListarAgendamentosFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: listarAgendamentos.handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref AgendamentosTable
+      Events:
+        ListarAgendamentos:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ClinicaHttpApi
+            Method: GET
+            Path: /agendamentos
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Target: es2022
+        EntryPoints:
+          - src/handlers/listarAgendamentos.js
+        External:
+          - '@aws-sdk/*'
+
 Outputs:
   ApiUrl:
     Description: URL base da API
     Value: !Sub https://${ClinicaHttpApi}.execute-api.${AWS::Region}.amazonaws.com
+  TabelaPacientes:
+    Value: !Ref PacientesTable
+  TabelaProfissionais:
+    Value: !Ref ProfissionaisTable
+  TabelaAgendamentos:
+    Value: !Ref AgendamentosTable
