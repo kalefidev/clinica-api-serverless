@@ -161,6 +161,29 @@ Resources:
         External:
           - '@aws-sdk/*'
 
+  ListarAgendamentosFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: listarAgendamentos.handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref AgendamentosTable
+      Events:
+        ListarAgendamentos:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ClinicaHttpApi
+            Method: GET
+            Path: C:/Program Files/Git/agendamentos
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Target: es2022
+        EntryPoints:
+          - src/handlers/listarAgendamentos.js
+        External:
+          - '@aws-sdk/*'
+
 Outputs:
   ApiUrl:
     Description: URL base da API

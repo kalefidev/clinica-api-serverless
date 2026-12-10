@@ -3,6 +3,7 @@ const {
   DynamoDBDocumentClient,
   GetCommand,
   PutCommand,
+  QueryCommand,
 } = require('@aws-sdk/lib-dynamodb');
 const { proximaData, iso } = require('../helpers');
 
@@ -12,6 +13,7 @@ process.env.TABELA_PROFISSIONAIS = 'tabela-profissionais';
 process.env.TABELA_AGENDAMENTOS = 'tabela-agendamentos';
 
 const { handler: criar } = require('../../src/handlers/criarAgendamento');
+const { handler: listar } = require('../../src/handlers/listarAgendamentos');
 
 const ana = {
   id: 'prof-ana',
@@ -43,6 +45,7 @@ const post = (over = {}, headers = { 'x-api-key': 'chave-de-teste' }) =>
       ...over,
     }),
   });
+const get = (query) => listar({ headers: {}, queryStringParameters: query });
 const corpo = (res) => JSON.parse(res.body);
 
 test('cria agendamento → 201 com escrita condicional', async () => {
@@ -102,4 +105,38 @@ test('corpo inválido → 400; sem chave → 401', async () => {
   expect((await post({ inicio: 'amanhã' })).statusCode).toBe(400);
   expect((await post({}, {})).statusCode).toBe(401);
   expect(db.commandCalls(PutCommand)).toHaveLength(0);
+});
+
+test.each([
+  ['sem profissional', undefined],
+  ['com data inválida', { profissional: 'prof-ana', data: '14/12/2026' }],
+])('listar %s → 400', async (_caso, query) => {
+  const res = await get(query);
+  expect(res.statusCode).toBe(400);
+  expect(corpo(res).erro.codigo).toBe('VALIDACAO');
+});
+
+test('lista o dia local do profissional com Query', async () => {
+  db.on(QueryCommand).resolves({ Items: [{ id: 'ag-1' }] });
+  const res = await get({ profissional: 'prof-ana', data: '2026-12-14' });
+
+  expect(res.statusCode).toBe(200);
+  expect(corpo(res)).toEqual([{ id: 'ag-1' }]);
+  const { input } = db.commandCalls(QueryCommand)[0].args[0];
+  expect(input.TableName).toBe('tabela-agendamentos');
+  expect(input.KeyConditionExpression).toBe('profissionalId = :p AND inicio BETWEEN :ini AND :fim');
+  expect(input.ExpressionAttributeValues).toEqual({
+    ':p': 'prof-ana',
+    ':ini': '2026-12-14T03:00:00.000Z',
+    ':fim': '2026-12-15T02:59:59.999Z',
+  });
+});
+
+test('lista sem data: só o profissional, no máximo 100', async () => {
+  db.on(QueryCommand).resolves({ Items: [] });
+  await get({ profissional: 'prof-ana' });
+  const { input } = db.commandCalls(QueryCommand)[0].args[0];
+  expect(input.KeyConditionExpression).toBe('profissionalId = :p');
+  expect(input.ExpressionAttributeValues).toEqual({ ':p': 'prof-ana' });
+  expect(input.Limit).toBe(100);
 });
