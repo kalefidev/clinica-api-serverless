@@ -1,0 +1,26 @@
+{
+  "name": "clinica-api-serverless",
+  "version": "1.0.0",
+  "description": "API serverless de agendamentos para clínicas (projeto de demonstração) — AWS Lambda, API Gateway, DynamoDB e S3",
+  "scripts": {
+    "test": "jest"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1188.0",
+    "@aws-sdk/client-s3": "^3.1188.0",
+    "@aws-sdk/lib-dynamodb": "^3.1188.0",
+    "aws-sdk-client-mock": "^4.1.0",
+    "esbuild": "^0.28.2",
+    "jest": "^30.5.2"
+  }
+}
