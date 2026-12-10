@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "description": "API serverless de agendamentos para clínicas (projeto de demonstração) — AWS Lambda, API Gateway, DynamoDB e S3",
   "scripts": {
-    "test": "jest"
+    "test": "jest",
+    "seed": "node --env-file-if-exists=.env scripts/seed.js"
   },
   "keywords": [],
   "author": "",
