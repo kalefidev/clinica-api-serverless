@@ -2,7 +2,7 @@ version = 0.1
 
 [default.global.parameters]
 stack_name = "clinica-api-serverless"
-region = "sa-east-1"
+region = "us-east-2"
 
 [default.deploy.parameters]
 resolve_s3 = true
