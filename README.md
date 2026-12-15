@@ -8,7 +8,13 @@ API de agendamentos para clínicas, serverless na AWS: Lambda, API Gateway, Dyna
 
 **No ar:** https://uq0saofjki.execute-api.us-east-2.amazonaws.com/health
 
-## O que faz
+![Chamadas reais à API publicada: health, lista de pacientes e escrita recusada sem chave](docs/terminal.png)
+
+## O problema
+
+A mesma agenda de clínica da [clinica-api](https://github.com/kalefidev/clinica-api), mas sem servidor ligado o tempo todo: uma clínica pequena tem pouco movimento e não deveria pagar por uma máquina parada, nem cuidar de sistema operacional e atualizações.
+
+## A solução
 
 - Cadastro e busca de pacientes
 - Marcação e listagem de consultas, respeitando a agenda de cada profissional
@@ -126,6 +132,24 @@ A chave da API publicada não é distribuída: para testar as escritas, publique
 | 415 | `TIPO_NAO_PERMITIDO` |
 | 422 | `DATA_PASSADA`, `FORA_DA_AGENDA` |
 | 500 | `INTERNO` |
+
+## Arquitetura
+
+Uma Lambda por rota atrás de um API Gateway HTTP API, agendamentos e pacientes no DynamoDB e documentos num bucket S3 privado. Toda a infraestrutura está em `template.yaml` (AWS SAM). O diagrama e as escolhas estão em [docs/arquitetura.md](docs/arquitetura.md).
+
+## Decisões e trade-offs
+
+- **Reserva dupla resolvida pelo DynamoDB:** a chave da tabela é `profissionalId` + `inicio`, e a gravação usa `attribute_not_exists(inicio)`. Se dois pedidos chegam juntos, o banco aceita um e recusa o outro (`409 CONFLITO_HORARIO`), sem o intervalo entre "consultar" e "gravar".
+- **Uma Lambda por rota:** cada função recebe só as permissões que usa, e sem tráfego não há cobrança de execução.
+- **DynamoDB on-demand e HTTP API:** paga por uso, sem capacidade para dimensionar; o throttling (10 req/s, rajada de 20) fica no próprio API Gateway.
+- **Limites assumidos:** a lista de pacientes usa `Scan` paginado, o upload vai em base64 no JSON (até 4 MB) e não há cancelamento nesta versão.
+
+## O que eu faria a seguir
+
+- Cancelamento de consulta, como na versão em Express.
+- Upload por URL pré-assinada do S3, para arquivos maiores que 4 MB sem passar pela Lambda.
+- Índice secundário no DynamoDB para buscar paciente por nome sem `Scan`.
+- Autenticação por usuário (por exemplo, Cognito) no lugar da chave única, inclusive nas leituras.
 
 ## Licença
 
